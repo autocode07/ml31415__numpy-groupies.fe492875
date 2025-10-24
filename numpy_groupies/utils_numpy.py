@@ -188,30 +188,21 @@ def check_group_idx(group_idx, a=None, check_min=True):
         raise ValueError("group_idx contains negative indices")
 
 
-def _ravel_group_idx(group_idx, a, axis, size, order, method="ravel"):
-    ndim_a = a.ndim
-    # Create the broadcast-ready multidimensional indexing.
-    # Note the user could do this themselves, so this is
-    # very much just a convenience.
-    size_in = int(np.max(group_idx)) + 1 if size is None else size
-    group_idx_in = group_idx
-    group_idx = []
-    size = []
-    for ii, s in enumerate(a.shape):
-        if method == "ravel":
-            ii_idx = group_idx_in if ii == axis else np.arange(s)
-            ii_shape = [1] * ndim_a
-            ii_shape[ii] = s
-            group_idx.append(ii_idx.reshape(ii_shape))
-        size.append(size_in if ii == axis else s)
-    # Use the indexing, and return. It's a bit simpler than
-    # using trying to keep all the logic below happy
-    if method == "ravel":
-        group_idx = np.ravel_multi_index(group_idx, size, order=order,
-                                         mode='raise')
-    elif method == "offset":
-        group_idx = offset_labels(group_idx_in, a.shape, axis, order, size_in)
-    return group_idx, size
+def _ravel_group_idx(group_idx, a, axis, size, order, method='ravel'):
+    """TODO: Implement this function"""
+    if size is None:
+        size = int(np.max(group_idx)) + 1
+    
+    # Use offset_labels to handle the multi-dimensional case
+    raveled_group_idx = offset_labels(group_idx, a.shape, axis, order, size)
+    
+    # Calculate the new size after raveling
+    if axis == -1 or axis == len(a.shape) - 1:
+        new_size = size * np.prod(a.shape[:-1])
+    else:
+        new_size = size * np.prod([s for i, s in enumerate(a.shape) if i != axis])
+    
+    return raveled_group_idx, new_size
 
 
 def offset_labels(group_idx, inshape, axis, order, size):
